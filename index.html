@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Marksheet</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+  margin:0;
+  padding:30px;
+  font-family:'Segoe UI',sans-serif;
+  background:linear-gradient(135deg,#000,#0f0f0f,#000);
+  color:#fff;
+}
+
+h2{
+  text-align:center;
+  color:#d4af37;
+  letter-spacing:2px;
+  margin-bottom:25px;
+}
+
+/* Table */
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:rgba(0,0,0,0.65);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 0 30px rgba(212,175,55,0.3);
+}
+
+th{
+  background:#111;
+  color:#d4af37;
+  padding:14px;
+}
+
+td{
+  padding:12px;
+  text-align:center;
+  border-bottom:1px solid #222;
+}
+
+tr:nth-child(even){
+  background:rgba(255,255,255,0.03);
+}
+
+.name{
+  cursor:pointer;
+  color:#00d4ff;
+  font-weight:600;
+}
+.name:hover{
+  color:#d4af37;
+  text-decoration:underline;
+}
+
+input{
+  width:50px;
+  padding:5px;
+  border:none;
+  border-radius:6px;
+  text-align:center;
+}
+
+/* Row animation */
+tr.focus{
+  animation:softFocus 3s ease-in-out;
+}
+@keyframes softFocus{
+  0%{opacity:.5; transform:scale(.98);}
+  50%{
+    opacity:1;
+    transform:scale(1.02);
+    background:rgba(212,175,55,0.08);
+    box-shadow:inset 0 0 20px rgba(212,175,55,.5);
+  }
+  100%{opacity:1; transform:scale(1);}
+}
+
+/* Overlay */
+.overlay{
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,.75);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:1000;
+}
+
+/* Circle popup */
+.circle{
+  width:460px;
+  height:460px;
+  background:radial-gradient(circle,#111,#000);
+  border-radius:50%;
+  box-shadow:0 0 45px rgba(212,175,55,.6);
+  padding:25px;
+  text-align:center;
+  animation:zoomIn .6s ease;
+  position:relative;
+}
+
+@keyframes zoomIn{
+  from{transform:scale(.6); opacity:0;}
+  to{transform:scale(1); opacity:1;}
+}
+
+.circle h3{
+  color:#d4af37;
+  margin-bottom:6px;
+}
+
+.circle p{
+  color:#ddd;
+  margin:3px 0;
+  font-size:13px;
+}
+
+.close{
+  position:absolute;
+  top:15px;
+  right:22px;
+  font-size:26px;
+  color:#d4af37;
+  cursor:pointer;
+}
+
+canvas{
+  margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Student Marksheet</h2>
+
+<table id="tbl">
+<tr>
+<th>S.No</th><th>Name</th>
+<th>Maths</th><th>Science</th><th>English</th>
+<th>Tamil</th><th>Computer</th><th>Social</th>
+</tr>
+
+<tr>
+<td>1</td><td class="name" onclick="show(this,'Anitha','CSE','II Year')">Anitha</td>
+<td><input value="85"></td><td><input value="78"></td><td><input value="82"></td>
+<td><input value="88"></td><td><input value="90"></td><td><input value="80"></td>
+</tr>
+
+<tr>
+<td>2</td><td class="name" onclick="show(this,'Rahul','IT','II Year')">Rahul</td>
+<td><input value="90"></td><td><input value="88"></td><td><input value="91"></td>
+<td><input value="86"></td><td><input value="93"></td><td><input value="89"></td>
+</tr>
+
+<tr>
+<td>3</td><td class="name" onclick="show(this,'Priya','ECE','I Year')">Priya</td>
+<td><input value="65"></td><td><input value="70"></td><td><input value="68"></td>
+<td><input value="72"></td><td><input value="75"></td><td><input value="74"></td>
+</tr>
+
+<tr>
+<td>4</td><td class="name" onclick="show(this,'Divya','CSE','I Year')">Divya</td>
+<td><input value="95"></td><td><input value="92"></td><td><input value="94"></td>
+<td><input value="96"></td><td><input value="97"></td><td><input value="93"></td>
+</tr>
+
+<tr>
+<td>5</td><td class="name" onclick="show(this,'Vijay','CSE','IV Year')">Vijay</td>
+<td><input value="72"></td><td><input value="75"></td><td><input value="70"></td>
+<td><input value="78"></td><td><input value="74"></td><td><input value="76"></td>
+</tr>
+</table>
+
+<!-- Circle Overlay -->
+<div class="overlay" id="overlay">
+  <div class="circle">
+    <span class="close" onclick="closeCircle()">×</span>
+    <h3 id="n"></h3>
+    <p><b>Department:</b> <span id="d"></span></p>
+    <p><b>Year:</b> <span id="y"></span></p>
+    <p><b>Total:</b> <span id="t"></span></p>
+    <p><b>Percentage:</b> <span id="p"></span></p>
+    <p><b>Grade:</b> <span id="g"></span></p>
+    <p><b>Result:</b> <span id="r"></span></p>
+    <canvas id="chart" width="320" height="180"></canvas>
+  </div>
+</div>
+
+<script>
+let rows=document.querySelectorAll("#tbl tr");
+let i=1;
+let chart;
+
+/* row animation */
+setInterval(()=>{
+  rows.forEach(r=>r.classList.remove("focus"));
+  rows[i].classList.add("focus");
+  i++;
+  if(i>=rows.length) i=1;
+},3200);
+
+/* grade logic */
+function getGrade(p){
+  if(p>=90) return "A+";
+  if(p>=75) return "A";
+  if(p>=60) return "B";
+  if(p>=50) return "C";
+  return "D";
+}
+
+/* show popup */
+function show(cell,name,dept,year){
+  let row=cell.parentElement;
+  let marks=[];
+  for(let i=2;i<=7;i++){
+    marks.push(+row.cells[i].children[0].value);
+  }
+
+  let total=marks.reduce((a,b)=>a+b,0);
+  let percent=(total/600*100).toFixed(1);
+  let grade=getGrade(percent);
+  let result=marks.every(m=>m>=40)?"Pass":"Fail";
+
+  n.innerText=name;
+  d.innerText=dept;
+  y.innerText=year;
+  t.innerText=total;
+  p.innerText=percent+"%";
+  g.innerText=grade;
+  r.innerText=result;
+
+  overlay.style.display="flex";
+
+  if(chart) chart.destroy();
+  chart=new Chart(document.getElementById("chart"),{
+    type:"bar",
+    data:{
+      labels:["Maths","Science","English","Tamil","Computer","Social"],
+      datasets:[{
+        data:marks,
+        backgroundColor:"#d4af37"
+      }]
+    },
+    options:{
+      animation:{
+        duration:1200,
+        easing:'easeOutBounce'
+      },
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{beginAtZero:true,max:100}
+      }
+    }
+  });
+}
+
+/* close popup */
+function closeCircle(){
+  overlay.style.display="none";
+}
+</script>
+
+</body>
+</html>
